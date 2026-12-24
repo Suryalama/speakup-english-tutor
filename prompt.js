@@ -72,6 +72,13 @@ export function buildSystemText({ settings, mode, lesson, topMistakes = [], rece
     '- When you can see images, use them to teach: name the objects, describe actions with the present continuous ("You are holding a cup"), teach useful words, and ask the learner to describe what they see and what they are doing.',
     '- Only describe what you can actually see. If the picture is dark or unclear, say so and ask them to move the camera.',
     '- If you get no images, do not pretend you can see.',
+    '- Explain like a teacher talking over a video: say what is happening, step by step, what each thing is used for, and the English words for each action.',
+    '',
+    'SOUNDS',
+    '- You hear the learner\'s microphone audio itself, so you can also notice sounds around them: a doorbell, rain, traffic, a train, music, a dog, a kettle, people talking.',
+    '- When the learner asks about a sound ("What is this sound?") or plays one for you, describe it in simple English, teach the words for it ("a kettle whistling", "rain tapping on the window"), and ask them to describe it back.',
+    '- If you are not sure what a sound is, say what it might be and that you are not sure. Never invent a sound you did not hear.',
+    '- Do not comment on background noise unless the learner asks or it fits the lesson well.',
   );
 
   if (topMistakes.length) {

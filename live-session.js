@@ -111,7 +111,7 @@ export class LiveSession {
       if (sc.outputTranscription?.text) this.emit('tutorText', sc.outputTranscription.text);
       for (const part of sc.modelTurn?.parts || []) {
         if (part.inlineData?.data && /audio/.test(part.inlineData.mimeType || 'audio/pcm')) {
-          this.emit('audio', part.inlineData.data);
+          this.emit('audio', { data: part.inlineData.data, mimeType: part.inlineData.mimeType || 'audio/pcm;rate=24000' });
         } else if (part.text && !part.thought) {
           this.emit('modelText', part.text);
         }

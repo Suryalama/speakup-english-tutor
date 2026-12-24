@@ -1,6 +1,6 @@
 // Saves settings and learning progress on the phone (localStorage).
 // Nothing leaves the phone except what is sent to Google during a live session.
-import { TOTAL_DAYS } from './curriculum.js';
+import { TOTAL_DAYS } from './curriculum.js?v=110';
 
 const KEY = 'speakup.v1';
 
@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = {
   allowInterrupt: true,       // full duplex; turn off if the tutor keeps cutting itself off
   dailyGoal: 20,              // minutes
   fps: 1,                     // camera frames per second sent to the tutor
+  soundMode: 'normal',        // normal | media (iPhone earpiece workaround)
+  hearSounds: true,           // let the tutor hear sounds around the learner (noise filter off)
   model: 'auto',              // auto or an exact model id
 };
 

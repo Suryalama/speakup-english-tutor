@@ -93,3 +93,8 @@ h2 { font-size: 20px; margin: 22px 0 10px; }
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 30px; z-index: 10; }
 .toast { position: fixed; left: 50%; bottom: calc(90px + var(--safe-b)); transform: translateX(-50%); background: #e8fff4; color: #062a1c;
   padding: 10px 16px; border-radius: 12px; font-size: 15px; max-width: 90%; z-index: 20; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+
+.card.center { text-align: center; max-width: 420px; }
+button.pill { border: 0; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; }
+.warn-card { background: #3b3313; border: 1px solid #6d5d1f; }
+.warn-card p { color: #f3e7bf; }

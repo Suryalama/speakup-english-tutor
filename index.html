@@ -22,7 +22,11 @@
   <section id="screen-setup" class="screen" hidden>
     <div class="pad">
       <h1>Welcome to SpeakUp</h1>
-      <p class="lead">Your English speaking partner. Sam listens, talks back like a native speaker, looks through your camera, and corrects your mistakes.</p>
+      <p class="lead">Your English speaking partner. Sam listens, talks back like a native speaker, looks through your camera, explains sounds around you, and corrects your mistakes.</p>
+      <div class="card warn-card" id="setup-where" hidden>
+        <b>Open SpeakUp from your Home Screen icon.</b>
+        <p class="small">Your key is saved inside the app you type it in. If you open this link inside another app or in a Safari tab, the key may not be there next time. In Safari tap Share, then Add to Home Screen, open the new SpeakUp icon, and enter the key there once.</p>
+      </div>
       <div class="card">
         <h2>One-time setup (free)</h2>
         <ol class="steps">
@@ -79,7 +83,7 @@
   <section id="screen-talk" class="screen talk" hidden>
     <div class="talk-head">
       <span id="talk-status" class="pill">Starting…</span>
-      <span id="talk-timer" class="pill dim">0:00</span>
+      <span><button id="btn-soundcheck" class="pill dim" aria-label="Sound check">🔊 Sound check</button> <span id="talk-timer" class="pill dim">0:00</span></span>
     </div>
     <div class="video-wrap" id="video-wrap" hidden>
       <video id="cam" playsinline muted autoplay></video>
@@ -88,7 +92,11 @@
     <div class="avatar" id="avatar"><div class="ring" id="ring"></div><div class="face">Sam</div></div>
     <div class="transcript" id="transcript" aria-live="polite"></div>
     <div id="tap-resume" class="overlay" hidden>
-      <button class="btn primary big" id="resume-btn">Tap to continue</button>
+      <div class="card center">
+        <p id="resume-text">Your iPhone paused Sam's voice.</p>
+        <button class="btn primary big" id="resume-btn">Tap to turn on Sam's voice</button>
+        <p class="small">Still quiet? Turn the volume up, use earphones, or hold the phone to your ear like a call.</p>
+      </div>
     </div>
     <div class="controls">
       <button id="btn-mic" class="round" aria-label="Mute microphone">🎙️</button>
@@ -140,6 +148,12 @@
       </label>
       <label class="check"><input id="s-interrupt" type="checkbox"> I can interrupt Sam while Sam is talking <span class="small">(turn off if Sam keeps stopping by himself; earphones help)</span></label>
       <label class="check"><input id="s-nativehelp" type="checkbox"> Short help in Nepali when I'm stuck</label>
+      <label class="check"><input id="s-hearsounds" type="checkbox"> Sam can hear sounds around me <span class="small">(ask "What is this sound?"; turn off in very noisy places)</span></label>
+      <label class="field">Sam's sound
+        <select id="s-soundmode"><option value="normal">Normal</option><option value="media">Sound fix: play through the media player (try this if Sam is silent)</option></select>
+      </label>
+      <button class="btn" id="s-testsound">🔊 Play test sound</button>
+      <p class="small">If you hear nothing, check the volume buttons and that the phone isn't sending sound to Bluetooth earphones.</p>
       <label class="field">Camera pictures per second
         <select id="s-fps"><option value="0.5">0.5 (saves data)</option><option value="1">1 (normal)</option><option value="2">2 (more detail)</option></select>
       </label>
@@ -162,6 +176,6 @@
   <div id="toast" class="toast" hidden></div>
 </div>
 <noscript>Please turn on JavaScript.</noscript>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=110"></script>
 </body>
 </html>

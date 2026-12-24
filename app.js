@@ -1,10 +1,11 @@
-import { Store, todayStr } from './store.js';
-import { getDay, WEEKS, TOTAL_DAYS } from './curriculum.js';
-import { buildSystemText, buildSetupConfig, rankLiveModels, MODEL_PREFERENCE, VOICES, KICKOFF, RESUME_TEXT } from './prompt.js';
-import { LiveSession } from './live-session.js';
-import { AudioEngine, Camera } from './audio.js';
+import { Store, todayStr } from './store.js?v=110';
+import { getDay, WEEKS, TOTAL_DAYS } from './curriculum.js?v=110';
+import { buildSystemText, buildSetupConfig, rankLiveModels, MODEL_PREFERENCE, VOICES, KICKOFF, RESUME_TEXT } from './prompt.js?v=110';
+import { LiveSession } from './live-session.js?v=110';
+import { AudioEngine, Camera, toneWav } from './audio.js?v=110';
+import { saveKeyCopy, loadKeyCopy, isHomeScreenApp } from './keyvault.js?v=110';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 const MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const $ = (id) => document.getElementById(id);
@@ -141,6 +142,8 @@ function renderSettings() {
   $('s-interrupt').checked = !!s.allowInterrupt;
   $('s-nativehelp').checked = !!s.nativeHelp;
   $('s-fps').value = String(s.fps);
+  $('s-soundmode').value = s.soundMode || 'normal';
+  $('s-hearsounds').checked = s.hearSounds !== false;
   $('s-key').value = s.apiKey;
   $('s-model').value = s.model === 'auto' ? '' : s.model;
   $('app-version').textContent = `SpeakUp ${APP_VERSION}`;
@@ -157,6 +160,8 @@ function readSettingsForm() {
     allowInterrupt: $('s-interrupt').checked,
     nativeHelp: $('s-nativehelp').checked,
     fps: Number($('s-fps').value) || 1,
+    soundMode: $('s-soundmode').value === 'media' ? 'media' : 'normal',
+    hearSounds: $('s-hearsounds').checked,
     apiKey: $('s-key').value.trim(),
     model: $('s-model').value.trim() || 'auto',
   };
@@ -175,7 +180,7 @@ class Talk {
   constructor(mode) {
     this.mode = mode;
     this.lesson = getDay(store.currentDay());
-    this.engine = new AudioEngine();
+    this.engine = new AudioEngine({ outputMode: store.settings.soundMode || 'normal', hearSounds: store.settings.hearSounds !== false });
     this.camera = new Camera($('cam'));
     this.session = null;
     this.muted = false;
@@ -219,6 +224,14 @@ class Talk {
       return this.stopWithError(msg);
     }
 
+    // Starting the mic can pause the iPhone's audio. Check the audio clock really runs.
+    if (!(await this.engine.clockMoves(300))) this.showResume();
+    this.engine.onStalled = () => this.showResume();
+    store.data.sessions = (store.data.sessions || 0) + 1; store.save();
+    if (store.data.sessions <= 3) {
+      this.note('Tip: if Sam sounds quiet, use earphones. While the mic is on, an iPhone can send sound to the small speaker at the top. Tap 🔊 Sound check to test.');
+    }
+
     this.engine.onPlaying = (p) => {
       $('avatar').classList.toggle('speaking', p);
       if (this.session && this.session.isOpen()) this.status(p ? 'Sam is talking' : (s.talkMode === 'hold' ? 'Hold to talk' : 'Listening'), 'live');
@@ -229,9 +242,7 @@ class Talk {
       if (!s.allowInterrupt && this.engine.playing && !this.holding) return; // half-duplex echo guard
       this.session.sendAudio(b64);
     };
-    this.engine.ctx.onstatechange = () => {
-      if (!this.ended && this.engine.ctx && this.engine.ctx.state !== 'running') $('tap-resume').hidden = false;
-    };
+    this.watchContext();
 
     const day = this.lesson;
     const systemText = buildSystemText({
@@ -284,6 +295,28 @@ class Talk {
 
     this.tick = setInterval(() => this.onTick(), 1000);
     this.requestWakeLock();
+  }
+
+  showResume() { if (!this.ended) $('tap-resume').hidden = false; }
+  watchContext() {
+    const ctx = this.engine.ctx;
+    if (ctx) ctx.onstatechange = () => { if (this.engine.ctx === ctx && ctx.state !== 'running') this.showResume(); };
+  }
+  // Runs from the "Tap to turn on Sam's voice" button (a tap, so iOS lets audio start).
+  async fixSound() {
+    $('tap-resume').hidden = true;
+    let how = 'resumed';
+    try { how = await this.engine.repair(); } catch {}
+    this.watchContext();
+    await this.recover();
+    if (!(await this.engine.clockMoves(300))) { this.showResume(); return; }
+    this.engine.chime();
+    toast(how === 'rebuilt' ? 'Sound restarted. You should hear two notes.' : 'Sound is on. You should hear two notes.');
+  }
+  soundCheck() {
+    if (!this.engine.isRunning()) { this.showResume(); return; }
+    this.engine.chime();
+    toast('Did you hear two notes? If not: volume up, earphones, or Settings > Sam\'s sound > Sound fix.', 6000);
   }
 
   onTick() {
@@ -399,7 +432,7 @@ class Talk {
   async onVisible() {
     if (this.ended) return;
     this.requestWakeLock();
-    if (!this.engine.isRunning()) { $('tap-resume').hidden = false; return; }
+    if (!this.engine.isRunning() || !(await this.engine.clockMoves(250))) { this.showResume(); return; }
     await this.recover();
   }
   async recover() {
@@ -453,6 +486,7 @@ function wire() {
     if (!r.ok) return setMsg('setup-msg', r.msg, 'err');
     store.data.liveModels = r.models;
     store.updateSettings({ apiKey: key, name: $('setup-name').value.trim().slice(0, 40) });
+    await saveKeyCopy(key);
     setMsg('setup-msg', 'Key works! You are ready.', 'ok');
     setTimeout(() => show('home'), 600);
   });
@@ -468,6 +502,7 @@ function wire() {
     const f = readSettingsForm();
     if (!f.apiKey) return setMsg('s-msg', 'The key cannot be empty.', 'err');
     store.updateSettings(f);
+    saveKeyCopy(f.apiKey);
     setMsg('s-msg', 'Saved.', 'ok');
   });
   $('s-test').addEventListener('click', async () => {
@@ -514,11 +549,13 @@ function wire() {
   hold.addEventListener('pointerdown', (e) => { e.preventDefault(); try { hold.setPointerCapture(e.pointerId); } catch {} talk && talk.holdStart(); });
   for (const evName of ['pointerup', 'pointercancel', 'lostpointercapture']) hold.addEventListener(evName, () => talk && talk.holdEnd());
   hold.addEventListener('contextmenu', (e) => e.preventDefault());
-  $('resume-btn').addEventListener('click', async () => {
-    $('tap-resume').hidden = true;
-    if (!talk) return;
-    try { await talk.engine.unlock(); } catch {}
-    await talk.recover();
+  $('resume-btn').addEventListener('click', () => { if (talk) talk.fixSound(); else $('tap-resume').hidden = true; });
+  $('btn-soundcheck').addEventListener('click', () => talk && talk.soundCheck());
+  $('s-testsound').addEventListener('click', async () => {
+    const a = new Audio(URL.createObjectURL(toneWav()));
+    a.setAttribute('playsinline', '');
+    try { await a.play(); setMsg('s-msg', 'Playing a test sound: two short notes.', 'ok'); }
+    catch { setMsg('s-msg', 'The phone blocked the test sound. Tap the button again.', 'err'); }
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -529,11 +566,20 @@ function wire() {
   window.addEventListener('pagehide', () => talk && talk.flushMinutes());
 }
 
-function boot() {
+async function boot() {
   wire();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  // Get the key back from the second copy if localStorage lost it.
+  if (!store.settings.apiKey) {
+    const k = await loadKeyCopy();
+    if (k) store.updateSettings({ apiKey: k });
+  } else {
+    saveKeyCopy(store.settings.apiKey);
+  }
   if (store.settings.name) $('setup-name').value = store.settings.name;
+  // Inside Safari or another app's browser the key can be forgotten; the Home Screen app keeps it.
+  $('setup-where').hidden = isHomeScreenApp();
   show(store.settings.apiKey ? 'home' : 'setup');
 }
 
