@@ -1,11 +1,12 @@
-import { Store, todayStr } from './store.js?v=120';
-import { getDay, WEEKS, TOTAL_DAYS } from './curriculum.js?v=120';
-import { buildSystemText, buildSetupConfig, rankLiveModels, MODEL_PREFERENCE, VOICES, KICKOFF, RESUME_TEXT } from './prompt.js?v=120';
-import { LiveSession } from './live-session.js?v=120';
-import { AudioEngine, Camera, toneWav } from './audio.js?v=120';
-import { saveKeyCopy, loadKeyCopy, isHomeScreenApp } from './keyvault.js?v=120';
+import { Store, todayStr } from './store.js?v=130';
+import { getDay, WEEKS, TOTAL_DAYS } from './curriculum.js?v=130';
+import { buildSystemText, buildSetupConfig, rankLiveModels, MODEL_PREFERENCE, VOICES, KICKOFF, RESUME_TEXT } from './prompt.js?v=130';
+import { LiveSession } from './live-session.js?v=130';
+import { AudioEngine, Camera, toneWav } from './audio.js?v=130';
+import { saveKeyCopy, loadKeyCopy, isHomeScreenApp, saveValue, loadValue } from './keyvault.js?v=130';
+import { PhotoFace, loadImage, shrinkPhoto } from './photoface.js?v=130';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 const MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const $ = (id) => document.getElementById(id);
@@ -144,6 +145,7 @@ function renderSettings() {
   $('s-nativehelp').checked = !!s.nativeHelp;
   $('s-fps').value = String(s.fps);
   $('s-soundmode').value = s.soundMode || 'normal';
+  $('s-face').value = s.faceMode === 'photo' ? 'photo' : 'cartoon';
   $('s-hearsounds').checked = s.hearSounds !== false;
   $('s-key').value = s.apiKey;
   $('s-model').value = s.model === 'auto' ? '' : s.model;
@@ -162,6 +164,7 @@ function readSettingsForm() {
     nativeHelp: $('s-nativehelp').checked,
     fps: Number($('s-fps').value) || 1,
     soundMode: $('s-soundmode').value === 'media' ? 'media' : 'normal',
+    faceMode: $('s-face').value === 'photo' ? 'photo' : 'cartoon',
     hearSounds: $('s-hearsounds').checked,
     apiKey: $('s-key').value.trim(),
     model: $('s-model').value.trim() || 'auto',
@@ -237,7 +240,9 @@ class Talk {
       $('avatar').classList.toggle('speaking', p);
       if (this.session && this.session.isOpen()) this.status(p ? 'Sam is talking' : (s.talkMode === 'hold' ? 'Hold to talk' : 'Listening'), 'live');
     };
-    this.engine.onChunk = (b64) => {
+    this.startAvatar();
+    this.engine.onChunk = (b64, level) => {
+      if (level > 0.08) this.lastVoiceAt = performance.now();
       if (!this.session || this.muted) return;
       if (s.talkMode === 'hold' && !this.holding) return;
       if (!s.allowInterrupt && this.engine.playing && !this.holding) return; // half-duplex echo guard
@@ -296,6 +301,40 @@ class Talk {
 
     this.tick = setInterval(() => this.onTick(), 1000);
     this.requestWakeLock();
+  }
+
+  // Cartoon Sam: the mouth follows the loudness of Sam's voice, and the head
+  // nods while the learner talks. Runs on the phone only, about 30 times a second.
+  async startAvatar() {
+    const mouth = document.getElementById('sam-mouth');
+    const av = $('avatar');
+    if (!mouth) return;
+    this.lastVoiceAt = 0;
+    let photo = null;
+    av.classList.remove('photo'); $('sam-photo').hidden = true;
+    if (store.settings.faceMode === 'photo') {
+      try {
+        const face = await loadValue('face');
+        if (face && face.blob && face.mouth && face.eyes) {
+          photo = new PhotoFace($('sam-photo'), await loadImage(face.blob), face);
+          av.classList.add('photo'); $('sam-photo').hidden = false;
+        }
+      } catch {}
+    }
+    let open = 0; let last = 0;
+    const frame = (t) => {
+      if (this.ended) { mouth.setAttribute('ry', '1.6'); av.classList.remove('listening'); return; }
+      this.raf = requestAnimationFrame(frame);
+      if (t - last < 33) return;
+      last = t;
+      const target = this.engine.playing ? this.engine.outputLevel() : 0;
+      const listening = !this.engine.playing && performance.now() - this.lastVoiceAt < 700;
+      if (photo) { photo.draw(target, listening, t); return; }
+      open += (target - open) * (target > open ? 0.6 : 0.3);
+      mouth.setAttribute('ry', (1.6 + open * 9).toFixed(1));
+      av.classList.toggle('listening', listening);
+    };
+    this.raf = requestAnimationFrame(frame);
   }
 
   showResume() { if (!this.ended) $('tap-resume').hidden = false; }
@@ -452,6 +491,7 @@ class Talk {
     if (this.ended) { if (goHome) show('home'); return; }
     this.ended = true;
     clearInterval(this.tick); clearInterval(this.frameTimer);
+    try { cancelAnimationFrame(this.raf); } catch {}
     this.flushMinutes();
     if (this.session) this.session.close();
     this.cameraOff(false);
@@ -491,6 +531,43 @@ function wire() {
     setMsg('setup-msg', 'Key works! You are ready.', 'ok');
     setTimeout(() => show('home'), 600);
   });
+
+  // Face photo for Sam: pick a picture, then tap the mouth and the point between the eyes.
+  let faceDraft = null;
+  $('face-file').addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f) return;
+    try {
+      const blob = await shrinkPhoto(f);
+      faceDraft = { blob };
+      $('face-img').src = URL.createObjectURL(blob);
+      $('face-step').innerHTML = '<b>Tap the middle of the mouth.</b>';
+      $('face-setup').hidden = false;
+    } catch (e) { toast(e.message || 'Could not open that picture.'); }
+  });
+  $('face-img').addEventListener('click', async (ev) => {
+    if (!faceDraft) return;
+    const r = $('face-img').getBoundingClientRect();
+    const pt = { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / (r.width || 1))), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / (r.height || 1))) };
+    if (!faceDraft.mouth) {
+      faceDraft.mouth = pt;
+      $('face-step').innerHTML = '<b>Now tap between the eyes.</b>';
+      return;
+    }
+    faceDraft.eyes = pt;
+    if (faceDraft.eyes.y >= faceDraft.mouth.y) {
+      faceDraft.mouth = null; faceDraft.eyes = null;
+      $('face-step').innerHTML = 'The eyes should be above the mouth. <b>Tap the middle of the mouth again.</b>';
+      return;
+    }
+    const ok = await saveValue('face', faceDraft);
+    faceDraft = null;
+    $('face-setup').hidden = true;
+    if (ok) { store.updateSettings({ faceMode: 'photo' }); $('s-face').value = 'photo'; toast('Sam\'s face is saved. Start a talk to see him.'); }
+    else toast('Could not save the photo on this phone.');
+  });
+  $('face-cancel').addEventListener('click', () => { faceDraft = null; $('face-setup').hidden = true; });
 
   $('toggle-course').addEventListener('click', () => {
     store.updateSettings({ showCourse: !store.settings.showCourse });

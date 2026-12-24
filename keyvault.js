@@ -45,3 +45,29 @@ export function isHomeScreenApp() {
     return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   } catch { return false; }
 }
+
+// Generic small values (the face photo for Sam and where its mouth and eyes are).
+export async function saveValue(name, value) {
+  try {
+    const db = await open();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(value, name);
+      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return true;
+  } catch { return false; }
+}
+export async function loadValue(name) {
+  try {
+    const db = await open();
+    const v = await new Promise((resolve, reject) => {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(name);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return v;
+  } catch { return undefined; }
+}

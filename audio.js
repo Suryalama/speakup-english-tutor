@@ -1,6 +1,6 @@
 // Browser audio: microphone capture (16 kHz PCM via AudioWorklet) and
 // gapless playback of the tutor's 24 kHz PCM voice. Built for iPhone Safari.
-import { base64ToBytes, pcm16ToFloat32, bytesToBase64 } from './pcm.js?v=120';
+import { base64ToBytes, pcm16ToFloat32, bytesToBase64 } from './pcm.js?v=130';
 
 export function rateFromMime(mime, fallback = 24000) {
   const m = /rate=(\d+)/.exec(mime || '');
@@ -63,7 +63,12 @@ export class AudioEngine {
     } catch {}
     this.outGain = this.ctx.createGain();
     this.outGain.gain.value = this.volume;
-    comp.connect(this.outGain);
+    // The analyser sits in the chain so the avatar's mouth can follow Sam's voice.
+    this.analyser = this.ctx.createAnalyser();
+    this.analyser.fftSize = 512;
+    this.levelBuf = new Uint8Array(this.analyser.fftSize);
+    comp.connect(this.analyser);
+    this.analyser.connect(this.outGain);
     this.outIn = comp;
     if (this.outputMode === 'media' && this.ctx.createMediaStreamDestination) {
       const dest = this.ctx.createMediaStreamDestination();
@@ -96,6 +101,15 @@ export class AudioEngine {
 
   isRunning() { return !!this.ctx && this.ctx.state === 'running'; }
 
+  // Loudness of Sam's voice right now, 0..1 (for the avatar's mouth).
+  outputLevel() {
+    if (!this.analyser || !this.playing) return 0;
+    this.analyser.getByteTimeDomainData(this.levelBuf);
+    let sum = 0;
+    for (let i = 0; i < this.levelBuf.length; i++) { const v = (this.levelBuf[i] - 128) / 128; sum += v * v; }
+    return Math.min(1, Math.sqrt(sum / this.levelBuf.length) * 4);
+  }
+
   // True when the audio clock really moves (a 'running' context can still be stuck on iOS).
   async clockMoves(ms = 300) {
     if (!this.ctx) return false;
@@ -106,7 +120,7 @@ export class AudioEngine {
 
   async ensureWorklet() {
     if (this.worklet) return;
-    await this.ctx.audioWorklet.addModule(new URL('./mic-worklet.js?v=120', import.meta.url).href);
+    await this.ctx.audioWorklet.addModule(new URL('./mic-worklet.js?v=130', import.meta.url).href);
     this.worklet = new AudioWorkletNode(this.ctx, 'mic-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     this.worklet.port.onmessage = (ev) => {
       if (!this.micEnabled || !this.onChunk) return;

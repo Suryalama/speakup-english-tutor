@@ -1,9 +1,9 @@
 // Offline cache for the app's own files. Calls to Google are never cached.
-const VERSION = 'speakup-1.2.0';
+const VERSION = 'speakup-1.3.0';
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './app.js', './audio.js', './curriculum.js', './live-session.js', './pcm.js', './prompt.js', './store.js',
-  './keyvault.js', './mic-worklet.js', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
+  './keyvault.js', './photoface.js', './mic-worklet.js', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
