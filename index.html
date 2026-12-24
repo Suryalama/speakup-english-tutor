@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f3d3e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SpeakUp">
+<meta name="referrer" content="no-referrer">
+<title>SpeakUp English Tutor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- First run: get the free key -->
+  <section id="screen-setup" class="screen" hidden>
+    <div class="pad">
+      <h1>Welcome to SpeakUp</h1>
+      <p class="lead">Your English speaking partner. Sam listens, talks back like a native speaker, looks through your camera, and corrects your mistakes.</p>
+      <div class="card">
+        <h2>One-time setup (free)</h2>
+        <ol class="steps">
+          <li>Open <b>aistudio.google.com/apikey</b> in Safari and sign in with your Google account.</li>
+          <li>Tap <b>Create API key</b>, then copy the key.</li>
+          <li>Paste it here and tap <b>Save and test</b>.</li>
+        </ol>
+        <label class="field">Your Google AI Studio key
+          <input id="setup-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
+        </label>
+        <label class="field">Your first name (Sam will use it)
+          <input id="setup-name" type="text" autocomplete="given-name" placeholder="Your name">
+        </label>
+        <button id="setup-save" class="btn primary big">Save and test</button>
+        <p id="setup-msg" class="msg" role="status"></p>
+        <p class="small">The key is saved only on this phone. On Google's free tier, Google may use your conversations to improve its products, so do not say private things like passwords or card numbers.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Home -->
+  <section id="screen-home" class="screen" hidden>
+    <div class="pad">
+      <div class="top">
+        <div>
+          <div class="eyebrow" id="home-week"></div>
+          <h1 id="home-hello">Hi!</h1>
+        </div>
+        <div class="streak" id="home-streak" title="Days in a row">🔥 0</div>
+      </div>
+
+      <div class="goalbar"><div id="goal-fill"></div></div>
+      <p class="small" id="goal-text"></p>
+
+      <div class="card lesson">
+        <div class="eyebrow" id="lesson-day"></div>
+        <h2 id="lesson-title"></h2>
+        <p id="lesson-scenario"></p>
+        <p class="small"><b>Grammar:</b> <span id="lesson-grammar"></span></p>
+        <div class="chips" id="lesson-words"></div>
+        <button class="btn primary big" data-start="lesson">▶ Start today's lesson</button>
+        <button class="btn ghost" id="mark-done">I finished this lesson</button>
+      </div>
+
+      <div class="grid">
+        <button class="tile" data-start="free"><span>💬</span>Free talk</button>
+        <button class="tile" data-start="camera"><span>📷</span>Camera teacher</button>
+        <button class="tile" data-start="review"><span>🔁</span>Practise my mistakes</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live talk -->
+  <section id="screen-talk" class="screen talk" hidden>
+    <div class="talk-head">
+      <span id="talk-status" class="pill">Starting…</span>
+      <span id="talk-timer" class="pill dim">0:00</span>
+    </div>
+    <div class="video-wrap" id="video-wrap" hidden>
+      <video id="cam" playsinline muted autoplay></video>
+      <button id="cam-flip" class="round small-round" aria-label="Flip camera">🔄</button>
+    </div>
+    <div class="avatar" id="avatar"><div class="ring" id="ring"></div><div class="face">Sam</div></div>
+    <div class="transcript" id="transcript" aria-live="polite"></div>
+    <div id="tap-resume" class="overlay" hidden>
+      <button class="btn primary big" id="resume-btn">Tap to continue</button>
+    </div>
+    <div class="controls">
+      <button id="btn-mic" class="round" aria-label="Mute microphone">🎙️</button>
+      <button id="btn-hold" class="round hold" hidden aria-label="Hold to talk">Hold<br>to talk</button>
+      <button id="btn-cam" class="round" aria-label="Camera on or off">📷</button>
+      <button id="btn-end" class="round end" aria-label="End">✕</button>
+    </div>
+  </section>
+
+  <!-- Progress -->
+  <section id="screen-progress" class="screen" hidden>
+    <div class="pad">
+      <h1>My progress</h1>
+      <div class="stats">
+        <div><b id="st-days">0</b><span>lessons done</span></div>
+        <div><b id="st-mins">0</b><span>minutes</span></div>
+        <div><b id="st-streak">0</b><span>day streak</span></div>
+      </div>
+      <h2>My repeated mistakes</h2>
+      <div id="mistakes" class="list"></div>
+      <h2>My words</h2>
+      <div id="words" class="list"></div>
+      <h2>3-month plan</h2>
+      <div id="plan" class="plan"></div>
+      <h2>Backup</h2>
+      <p class="small">Save a backup file of your progress (your key is not included).</p>
+      <div class="row">
+        <button class="btn" id="export-btn">Save backup</button>
+        <label class="btn">Load backup<input id="import-file" type="file" accept="application/json,.json" hidden></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="screen-settings" class="screen" hidden>
+    <div class="pad">
+      <h1>Settings</h1>
+      <label class="field">Your name <input id="s-name" type="text"></label>
+      <label class="field">Your level
+        <select id="s-level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
+      </label>
+      <label class="field">Accent
+        <select id="s-accent"><option>American</option><option>British</option></select>
+      </label>
+      <label class="field">Sam's voice <select id="s-voice"></select></label>
+      <label class="field">Daily goal (minutes) <input id="s-goal" type="number" min="5" max="180" step="5"></label>
+      <label class="field">How to talk
+        <select id="s-talkmode"><option value="handsfree">Hands-free (just talk)</option><option value="hold">Hold the button to talk (noisy places)</option></select>
+      </label>
+      <label class="check"><input id="s-interrupt" type="checkbox"> I can interrupt Sam while Sam is talking <span class="small">(turn off if Sam keeps stopping by himself; earphones help)</span></label>
+      <label class="check"><input id="s-nativehelp" type="checkbox"> Short help in Nepali when I'm stuck</label>
+      <label class="field">Camera pictures per second
+        <select id="s-fps"><option value="0.5">0.5 (saves data)</option><option value="1">1 (normal)</option><option value="2">2 (more detail)</option></select>
+      </label>
+      <h2>Google key</h2>
+      <label class="field">AI Studio key <input id="s-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="field">Model <input id="s-model" type="text" autocapitalize="off" spellcheck="false" placeholder="auto"></label>
+      <div class="row"><button class="btn primary" id="s-save">Save</button><button class="btn" id="s-test">Test key</button></div>
+      <p id="s-msg" class="msg" role="status"></p>
+      <h2>Reset</h2>
+      <button class="btn danger" id="s-reset">Delete my progress</button>
+      <p class="small" id="app-version"></p>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="home" class="on">🏠<span>Home</span></button>
+    <button data-tab="progress">📈<span>Progress</span></button>
+    <button data-tab="settings">⚙️<span>Settings</span></button>
+  </nav>
+  <div id="toast" class="toast" hidden></div>
+</div>
+<noscript>Please turn on JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
