@@ -1,11 +1,11 @@
-import { Store, todayStr } from './store.js?v=110';
-import { getDay, WEEKS, TOTAL_DAYS } from './curriculum.js?v=110';
-import { buildSystemText, buildSetupConfig, rankLiveModels, MODEL_PREFERENCE, VOICES, KICKOFF, RESUME_TEXT } from './prompt.js?v=110';
-import { LiveSession } from './live-session.js?v=110';
-import { AudioEngine, Camera, toneWav } from './audio.js?v=110';
-import { saveKeyCopy, loadKeyCopy, isHomeScreenApp } from './keyvault.js?v=110';
+import { Store, todayStr } from './store.js?v=120';
+import { getDay, WEEKS, TOTAL_DAYS } from './curriculum.js?v=120';
+import { buildSystemText, buildSetupConfig, rankLiveModels, MODEL_PREFERENCE, VOICES, KICKOFF, RESUME_TEXT } from './prompt.js?v=120';
+import { LiveSession } from './live-session.js?v=120';
+import { AudioEngine, Camera, toneWav } from './audio.js?v=120';
+import { saveKeyCopy, loadKeyCopy, isHomeScreenApp } from './keyvault.js?v=120';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 const MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const $ = (id) => document.getElementById(id);
@@ -68,7 +68,8 @@ function renderHome() {
   const day = store.currentDay();
   const lesson = getDay(day);
   $('home-hello').textContent = s.name ? `Hi, ${s.name}!` : 'Hi!';
-  $('home-week').textContent = `Week ${lesson.week} of 12 · ${lesson.weekTitle}`;
+  $('home-week').textContent = 'Your English friend';
+  $('course-card').hidden = !s.showCourse;
   $('home-streak').textContent = `🔥 ${store.streak()}`;
   const mins = store.minutesToday();
   const goal = Number(s.dailyGoal) || 20;
@@ -489,6 +490,12 @@ function wire() {
     await saveKeyCopy(key);
     setMsg('setup-msg', 'Key works! You are ready.', 'ok');
     setTimeout(() => show('home'), 600);
+  });
+
+  $('toggle-course').addEventListener('click', () => {
+    store.updateSettings({ showCourse: !store.settings.showCourse });
+    renderHome();
+    const cc = $('course-card'); if (store.settings.showCourse && cc.scrollIntoView) cc.scrollIntoView({ behavior: 'smooth' });
   });
 
   $('mark-done').addEventListener('click', () => {

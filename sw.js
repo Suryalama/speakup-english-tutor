@@ -1,5 +1,5 @@
 // Offline cache for the app's own files. Calls to Google are never cached.
-const VERSION = 'speakup-1.1.0';
+const VERSION = 'speakup-1.2.0';
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './app.js', './audio.js', './curriculum.js', './live-session.js', './pcm.js', './prompt.js', './store.js',

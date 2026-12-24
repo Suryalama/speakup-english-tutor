@@ -1,6 +1,6 @@
 // Browser audio: microphone capture (16 kHz PCM via AudioWorklet) and
 // gapless playback of the tutor's 24 kHz PCM voice. Built for iPhone Safari.
-import { base64ToBytes, pcm16ToFloat32, bytesToBase64 } from './pcm.js?v=110';
+import { base64ToBytes, pcm16ToFloat32, bytesToBase64 } from './pcm.js?v=120';
 
 export function rateFromMime(mime, fallback = 24000) {
   const m = /rate=(\d+)/.exec(mime || '');
@@ -106,7 +106,7 @@ export class AudioEngine {
 
   async ensureWorklet() {
     if (this.worklet) return;
-    await this.ctx.audioWorklet.addModule(new URL('./mic-worklet.js?v=110', import.meta.url).href);
+    await this.ctx.audioWorklet.addModule(new URL('./mic-worklet.js?v=120', import.meta.url).href);
     this.worklet = new AudioWorkletNode(this.ctx, 'mic-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     this.worklet.port.onmessage = (ev) => {
       if (!this.micEnabled || !this.onChunk) return;

@@ -52,7 +52,7 @@
     <div class="pad">
       <div class="top">
         <div>
-          <div class="eyebrow" id="home-week"></div>
+          <div class="eyebrow" id="home-week">Your English friend</div>
           <h1 id="home-hello">Hi!</h1>
         </div>
         <div class="streak" id="home-streak" title="Days in a row">🔥 0</div>
@@ -61,20 +61,23 @@
       <div class="goalbar"><div id="goal-fill"></div></div>
       <p class="small" id="goal-text"></p>
 
-      <div class="card lesson">
+      <button class="btn primary big talk-main" data-start="free">💬 Talk with Sam</button>
+      <p class="small center-text">Just chat about anything. Sam talks like a friend and fixes your mistakes as you go.</p>
+
+      <div class="grid">
+        <button class="tile" data-start="camera"><span>📷</span>Show and talk</button>
+        <button class="tile" data-start="review"><span>🔁</span>Practise my mistakes</button>
+        <button class="tile" id="toggle-course"><span>📚</span>Lessons (optional)</button>
+      </div>
+
+      <div class="card lesson" id="course-card" hidden>
         <div class="eyebrow" id="lesson-day"></div>
         <h2 id="lesson-title"></h2>
         <p id="lesson-scenario"></p>
         <p class="small"><b>Grammar:</b> <span id="lesson-grammar"></span></p>
         <div class="chips" id="lesson-words"></div>
-        <button class="btn primary big" data-start="lesson">▶ Start today's lesson</button>
+        <button class="btn primary" data-start="lesson">▶ Start this lesson</button>
         <button class="btn ghost" id="mark-done">I finished this lesson</button>
-      </div>
-
-      <div class="grid">
-        <button class="tile" data-start="free"><span>💬</span>Free talk</button>
-        <button class="tile" data-start="camera"><span>📷</span>Camera teacher</button>
-        <button class="tile" data-start="review"><span>🔁</span>Practise my mistakes</button>
       </div>
     </div>
   </section>
@@ -176,6 +179,6 @@
   <div id="toast" class="toast" hidden></div>
 </div>
 <noscript>Please turn on JavaScript.</noscript>
-<script type="module" src="app.js?v=110"></script>
+<script type="module" src="app.js?v=120"></script>
 </body>
 </html>
